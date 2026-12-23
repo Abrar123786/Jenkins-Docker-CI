@@ -5,6 +5,8 @@ docker run -d -p 5000:5000 --restart=always --name local-registry registry:2
 Check the iamge is pushed in to the Registry
 --------------------------------------------------------
 http://localhost:5000/v2/student-demo-app/tags/list
+or
+http://localhost:5000/v2/abh-app/tags/list
 
 python command not found fx
 --------------------------------
@@ -13,3 +15,172 @@ python command not found fx
 Delete the image and pull from the Registry
 ------------------------------------------------------------------
 docker pull localhost:5000/anil-demo-app:1
+
+
+
+# EXPERIMENT 9 – JENKINS + DOCKER CI
+
+### STEP 1: Open Jenkins
+
+```text
+http://localhost:8081
+```
+
+### STEP 2: Create Pipeline Job
+
+1. Click New Item.
+2. Enter `Jenkins-Docker-CI`.
+3. Select Pipeline → OK.
+
+### STEP 3: Configure GitHub Repository
+
+Go to Configure → Pipeline.
+
+- Definition: Pipeline script from SCM
+- SCM: Git
+- Repository URL:
+
+```text
+https://github.com/Abrar123786/Jenkins-Docker-CI.git
+```
+
+- Branch: `*/main`
+- Script Path: `Jenkinsfile`
+
+Click Save.
+
+### STEP 4: Check Existing Docker Registry
+
+```powershell
+docker ps -a --filter "name=local-registry"
+```
+
+If it already exists and you want to recreate it:
+
+```powershell
+docker rm -f local-registry
+```
+
+Create registry:
+
+```powershell
+docker run -d -p 5000:5000 --restart=always --name local-registry registry:2
+```
+
+### STEP 5: Verify Docker Registry
+
+```powershell
+docker ps
+```
+
+```powershell
+curl.exe http://localhost:5000/v2/
+```
+
+Expected: `{}`
+
+### STEP 6: Verify Docker Installation
+
+```powershell
+docker version
+```
+
+### STEP 7: Configure Jenkins PATH
+
+Go to:
+
+Manage Jenkins → System → Global properties → Environment variables.
+
+Set PATH:
+
+```text
+C:\Users\Lenovo\AppData\Local\Programs\Python\Python313;C:\Users\Lenovo\AppData\Local\Programs\DockerDesktop\resources\bin;${PATH}
+```
+
+Click Save.
+
+### STEP 8: Remove Existing Container or Image (If Required)
+
+Check existing containers:
+
+```powershell
+docker ps -a
+```
+
+Remove an existing container if necessary:
+
+```powershell
+docker rm -f <container_name>
+```
+
+Check images:
+
+```powershell
+docker images
+```
+
+Remove an existing image if necessary:
+
+```powershell
+docker rmi -f localhost:5000/abh-app:2
+```
+
+### STEP 9: Execute Jenkins Pipeline
+
+1. Open `Jenkins-Docker-CI`.
+2. Click Build Now.
+3. Open the latest build.
+4. Click Console Output.
+5. Verify all four stages pass.
+
+### STEP 10: Verify Docker Image
+
+```powershell
+docker images
+```
+
+### STEP 11: Verify Registry Repository
+
+```powershell
+curl.exe http://localhost:5000/v2/_catalog
+```
+
+Expected:
+
+```json
+{"repositories":["abh-app"]}
+```
+
+### STEP 12: Verify Image Tags
+
+```powershell
+curl.exe http://localhost:5000/v2/abh-app/tags/list
+```
+
+Expected example:
+
+```json
+{"name":"abh-app","tags":["2"]}
+```
+
+### STEP 13: Important Pipeline Commands
+
+```powershell
+python app.py
+```
+
+```powershell
+docker build -t localhost:5000/abh-app:2 .
+```
+
+```powershell
+docker push localhost:5000/abh-app:2
+```
+
+### STEP 14: Final Output
+
+```text
+Pipeline succeeded! Image localhost:5000/abh-app:2 is available locally and in the registry.
+
+Finished: SUCCESS
+```
